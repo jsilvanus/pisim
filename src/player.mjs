@@ -3,12 +3,23 @@ import path from 'node:path';
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 
+/**
+ * Default service targets for pisim scenarios.
+ * Ports match the real service defaults from their .env.example files.
+ * Override any entry with PISIM_TARGET_<NAME>=http://host:port.
+ */
 export const DEFAULT_TARGETS = {
+  pigateway:  'http://127.0.0.1:3000',  // PIGATEWAY_PORT
+  pimatrix:   'http://127.0.0.1:3101',  // PIGATEWAY_PIMATRIX_API_URL
+  picam:      'http://127.0.0.1:3102',  // canonical per plan
+  pivoice:    'http://127.0.0.1:3106',  // PIGATEWAY_PIVOICE_API_URL
+  pisound:    'http://127.0.0.1:3105',  // PIGATEWAY_PISOUND_API_URL
+  pitube:     'http://127.0.0.1:3500',  // PIGATEWAY_PITUBE_API_URL
+  pitally:    'http://127.0.0.1:3107',  // PIGATEWAY_PITALLY_API_URL
+  piprogram:  'http://127.0.0.1:3104',  // PIGATEWAY_PIPROGRAM_API_URL
+  picanva:    'http://127.0.0.1:3103',  // PIGATEWAY_PICANVA_API_URL
   picomposer: 'http://127.0.0.1:3460',
-  pigateway: 'http://127.0.0.1:3100',
-  pimatrix: 'http://127.0.0.1:3000',
-  pitube: 'http://127.0.0.1:3105',
-  pirundown: 'http://127.0.0.1:3400',
+  pirundown:  'http://127.0.0.1:3400',
   pidirector: 'http://127.0.0.1:3450',
 };
 
