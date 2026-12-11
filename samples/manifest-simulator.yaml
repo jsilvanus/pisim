@@ -1,111 +1,64 @@
 # Sample manifest for pisim simulation testing
-# This demonstrates the piecosystem venue-profile.yaml v2 structure needed for pisim.
+# Schema v2 structure for piecosystem venue profile
 
-version: 2
+schemaVersion: 2
+venue: "Simulator Test Lab"
 
-# Devices (physical or virtual hosts)
+# Physical/virtual hosts
 devices:
-  - id: kirkonpi
+  - id: local-pi
+    name: Local Pi for Simulation
     ip: 127.0.0.1
-    description: Local Pi for simulation testing
-  - id: operator-pc
-    ip: 127.0.0.1
-    description: Operator workstation
+    type: Pi
 
-# Services running on devices
+# Pi ecosystem services
 services:
   - id: pigateway
-    version: main
-    host: kirkonpi
-    port: 3100
+    host: local-pi
+    port: 3000
     health_path: /health
     openapi_path: /openapi/openapi.json
-    start_cmd: node
-    start_args: [src/main.mjs]
+    start_cmd: npm
+    start_args: [start]
     description: Event gateway and device coordinator
 
   - id: pivoice
-    version: main
-    host: kirkonpi
+    host: local-pi
     port: 3101
-    health_path: /api/v1/status
-    openapi_path: /openapi/openapi.yaml
-    start_cmd: node
-    start_args: [bin/server.mjs]
-    description: Voice activity detection and speech-to-text coordination
-
-  - id: pimatrix
-    version: main
-    host: kirkonpi
-    port: 3102
     health_path: /health
     openapi_path: /openapi/openapi.yaml
-    start_cmd: node
-    start_args: [bin/server.mjs]
-    description: Atlona matrix routing and monitoring
+    start_cmd: npm
+    start_args: [start]
+    description: Voice activity detection
 
-  - id: pitimer
-    version: main
-    host: kirkonpi
+  - id: piswitch
+    host: local-pi
     port: 3103
     health_path: /health
-    openapi_path: /openapi/openapi.json
-    start_cmd: node
-    start_args: [bin/server.mjs]
-    description: Countdown and timing coordination
+    openapi_path: /openapi/openapi.yaml
+    start_cmd: npm
+    start_args: [start]
+    description: Video mixer control
 
 # Chains: named end-to-end workflows
 chains:
-  - id: captions
-    description: Speech to caption workflow
+  - id: example-chain
+    name: Example Signal Chain
     hops:
-      - service: pivoice
-      - service: pigateway
-      - service: pitube
-
-  - id: video
-    description: Video routing workflow
-    hops:
-      - service: pigateway
-      - service: pimatrix
+      - kind: service
+        id: pigateway
+        label: Gateway
+      - kind: service
+        id: pivoice
+        label: Audio
 
 # Simulation configuration
 simulation:
-  mode: local
-  description: Local simulation for testing
   simulatable:
-    - device: kirkonpi
-      description: Pi can run in simulation with PIGATEWAY_MODE=simulation
-
-# Quiet windows (Helsinki timezone)
-quiet_windows:
-  - name: Sunday morning
-    days: [0]
-    start: "09:00"
-    end: "12:00"
-  - name: Sunday evening
-    days: [0]
-    start: "17:00"
-    end: "20:00"
-  - name: Saturday evening
-    days: [6]
-    start: "17:00"
-    end: "20:00"
-  - name: Monday evening
-    days: [1]
-    start: "18:00"
-    end: "20:00"
-  - name: Weekday lunch
-    days: [1, 2, 3, 4, 5]
-    start: "11:45"
-    end: "12:30"
+    - device: local-pi
 
 # Policy rules
 policy:
   readOnlyDuringService: false
-  noPigatewayStopOnT1: true
-
-# YouTube settings (placeholder)
-youtube:
-  enabled: false
-  quotaCeiling: 100
+  tts_to_speakers: "never"
+  pigateway_restart_guard: false
