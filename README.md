@@ -41,3 +41,47 @@ Point the real services at it: pivoice `auditor.url=http://127.0.0.1:8090` (pull
 ## Not built yet
 
 A `pisim up` that starts the whole stack in simulation. pigateway simulates its own devices (ATEM, matrix, encoder, cameras) in `PIGATEWAY_MODE=simulation`, so pisim does not fake it. Unverified against the real Pi.
+
+## Service startup via manifest (Phase P3)
+
+```bash
+VENUE_PROFILE_PATH=samples/manifest-simulator.yaml node bin/pisim.mjs up
+```
+
+Starts real services from the manifest `services[]` section in simulation mode:
+- Each service runs with `PIGATEWAY_MODE=simulation` and its configured port
+- Polls the service's `health_path` until it responds
+- Only targets devices in `simulation.simulatable[]`
+- Localhost guard: refuses non-local IPs (safe against accidental real-Pi targeting)
+
+Manifest structure (see `samples/manifest-simulator.yaml` for example):
+```yaml
+services:
+  - id: pigateway
+    host: kirkonpi
+    port: 3100
+    health_path: /health
+    start_cmd: node
+    start_args: [src/main.mjs]
+
+simulation:
+  simulatable:
+    - device: kirkonpi
+```
+
+## Event replay (Phase P3)
+
+```bash
+node bin/pisim.mjs replay events-t0.jsonl --speed 2 --loop
+```
+
+Replays JSONL events (each line: `{ ts, type, data }`) to pigateway's `/api/v1/sim/ingest` endpoint at their original timing (adjusted by `--speed`). Open-loop: commands sent by services don't affect the simulated world.
+
+## Telemetry replay (Phase P3)
+
+```bash
+node bin/pisim.mjs telemetry --file telemetry-t0.jsonl --speed 1 [--loop]
+node bin/pisim.mjs telemetry --sequence speech_music [--loop]
+```
+
+Sends pivoice telemetry UDP packets (`{ ts, activity, confidence, speaker? }`) to 127.0.0.1:3101 at original timing. Synthetic sequences: `speech_music`, `silence`, `speech_only`.
