@@ -1,0 +1,43 @@
+openapi: 3.1.0
+info:
+  title: PiSim
+  description: |
+    Scenario player for the Pi production ecosystem. Replays timed requests against real services so they can be tested without hardware.
+
+    **This is a CLI tool, not an HTTP API service.**
+
+    PiSim provides:
+    - Scenario definition and playback
+    - Timed request replay
+    - Service testing without hardware
+    - Scenario scheduling and execution
+
+    All functionality is provided through CLI commands and scenario files, not HTTP endpoints.
+  version: 0.1.0
+  contact:
+    name: Pi Ecosystem
+  x-pi-type: tool
+  x-pi-kind: cli
+  license:
+    name: UNLICENSED
+
+paths: {}
+
+components:
+  info:
+    description: |
+      This service is a CLI tool and does not expose an HTTP API.
+
+      Usage: pisim [options] [scenario-file]
+
+      Scenarios are defined in YAML or JSON format and specify:
+      - Timed requests to send to services
+      - Request timing and sequencing
+      - Expected responses and validation
+      - Service endpoints to test against
+
+tags:
+  - name: CLI
+    description: Command-line interface
+  - name: Testing
+    description: Scenario-based testing utilities

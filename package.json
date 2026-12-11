@@ -6,5 +6,8 @@
   "bin": { "pisim": "./bin/pisim.mjs" },
   "engines": { "node": ">=20" },
   "scripts": { "test": "node --test" },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "files": [
+    "openapi"
+  ]
 }
