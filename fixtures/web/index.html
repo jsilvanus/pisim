@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pi Ecosystem Simulation Dashboard</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+      color: #e0e0e0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 250px 1fr 300px;
+      grid-template-rows: 60px 1fr;
+      height: 100vh;
+    }
+
+    .header {
+      grid-column: 1 / -1;
+      background: rgba(0, 0, 0, 0.6);
+      border-bottom: 2px solid #00d4ff;
+      padding: 15px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: bold;
+      color: #00d4ff;
+      text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+    }
+
+    .connection-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .status-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #00dd00;
+      box-shadow: 0 0 5px #00dd00;
+      animation: pulse 1s infinite;
+    }
+
+    .status-indicator.disconnected {
+      background: #dd0000;
+      box-shadow: 0 0 5px #dd0000;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .sidebar {
+      background: rgba(0, 0, 0, 0.4);
+      border-right: 1px solid #00d4ff;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      margin-bottom: 25px;
+    }
+
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #00d4ff;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .venue-list {
+      list-style: none;
+    }
+
+    .venue-item {
+      padding: 8px 10px;
+      margin: 5px 0;
+      background: rgba(0, 212, 255, 0.1);
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 13px;
+      transition: all 0.3s;
+    }
+
+    .venue-item:hover {
+      border-left-color: #00d4ff;
+      background: rgba(0, 212, 255, 0.2);
+    }
+
+    .venue-item.active {
+      border-left-color: #00ff00;
+      background: rgba(0, 255, 0, 0.1);
+      color: #00ff00;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-rows: 1fr 150px;
+      background: rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    .venue-canvas {
+      position: relative;
+      background: radial-gradient(ellipse at center, #1a3a52 0%, #0f1a2e 100%);
+      overflow: auto;
+    }
+
+    .canvas-grid {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    .camera-marker {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: rgba(0, 212, 255, 0.3);
+      border: 2px solid #00d4ff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      z-index: 10;
+    }
+
+    .camera-marker:hover {
+      background: rgba(0, 212, 255, 0.6);
+      box-shadow: 0 0 15px #00d4ff;
+      transform: scale(1.2);
+    }
+
+    .camera-marker.active {
+      background: rgba(0, 255, 0, 0.5);
+      border-color: #00ff00;
+      box-shadow: 0 0 20px #00ff00;
+    }
+
+    .mic-marker {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      background: rgba(255, 100, 0, 0.3);
+      border: 2px solid #ff6400;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: bold;
+      z-index: 9;
+    }
+
+    .mic-active {
+      background: rgba(255, 100, 0, 0.6);
+      box-shadow: 0 0 15px #ff6400;
+    }
+
+    .timeline {
+      background: rgba(0, 0, 0, 0.6);
+      border-top: 1px solid #00d4ff;
+      padding: 15px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 20px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid #00d4ff;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00d4ff, #00ff00);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    .timeline-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-primary {
+      background: #00d4ff;
+      color: #000;
+    }
+
+    .btn-primary:hover {
+      background: #00ff00;
+      box-shadow: 0 0 10px #00ff00;
+    }
+
+    .btn-primary:disabled {
+      background: #666;
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .btn-secondary {
+      background: rgba(0, 212, 255, 0.3);
+      color: #00d4ff;
+      border: 1px solid #00d4ff;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(0, 212, 255, 0.6);
+    }
+
+    .right-panel {
+      background: rgba(0, 0, 0, 0.4);
+      border-left: 1px solid #00d4ff;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .info-section {
+      margin-bottom: 20px;
+    }
+
+    .info-title {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #00d4ff;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+    }
+
+    .info-item-label {
+      color: #888;
+    }
+
+    .info-item-value {
+      color: #00d4ff;
+      font-weight: bold;
+    }
+
+    .event-log {
+      list-style: none;
+      font-size: 11px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .event-log-item {
+      padding: 4px 0;
+      color: #aaa;
+      border-bottom: 1px solid rgba(0, 212, 255, 0.05);
+    }
+
+    .event-log-item.camera {
+      color: #00d4ff;
+    }
+
+    .event-log-item.audio {
+      color: #ff6400;
+    }
+
+    .event-log-item.transition {
+      color: #00ff00;
+    }
+
+    .scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .scrollbar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .scrollbar::-webkit-scrollbar-thumb {
+      background: #00d4ff;
+      border-radius: 3px;
+    }
+
+    .scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #00ff00;
+    }
+
+    .sidebar, .right-panel, .event-log {
+      scrollbar-width: thin;
+      scrollbar-color: #00d4ff rgba(0, 0, 0, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="header">
+      <div class="logo">⚡ Simulation Dashboard</div>
+      <div class="connection-status">
+        <div class="status-indicator disconnected" id="connStatus"></div>
+        <span id="connText">Connecting...</span>
+      </div>
+    </div>
+
+    <div class="sidebar scrollbar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Venues</div>
+        <ul class="venue-list" id="venueList">
+          <li class="venue-item">Broadway Studio 1</li>
+          <li class="venue-item">Off-Broadway Studio 2</li>
+          <li class="venue-item">Concert Hall</li>
+        </ul>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Scenarios</div>
+        <ul class="venue-list" id="scenarioList">
+          <li class="venue-item">Talk Show</li>
+          <li class="venue-item">Concert</li>
+          <li class="venue-item">Conference</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="venue-canvas">
+        <div class="canvas-grid"></div>
+        <div id="canvasContent" style="position: relative; width: 100%; height: 100%;"></div>
+      </div>
+
+      <div class="timeline">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="timeline-controls">
+          <button class="btn btn-primary" id="playBtn">▶ Play</button>
+          <button class="btn btn-secondary" id="pauseBtn">⏸ Pause</button>
+          <button class="btn btn-secondary" id="stopBtn">⏹ Stop</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel scrollbar">
+      <div class="info-section">
+        <div class="info-title">Venue Info</div>
+        <div class="info-item">
+          <span class="info-item-label">Current:</span>
+          <span class="info-item-value" id="currentVenue">None</span>
+        </div>
+        <div class="info-item">
+          <span class="info-item-label">Scenario:</span>
+          <span class="info-item-value" id="currentScenario">None</span>
+        </div>
+        <div class="info-item">
+          <span class="info-item-label">Status:</span>
+          <span class="info-item-value" id="simStatus">Idle</span>
+        </div>
+        <div class="info-item">
+          <span class="info-item-label">Progress:</span>
+          <span class="info-item-value" id="simProgress">0%</span>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-title">Cameras</div>
+        <div id="cameraList" style="font-size: 11px; color: #aaa;">
+          <div class="info-item">
+            <span class="info-item-label">cam-1:</span>
+            <span class="info-item-value" id="cam1Status">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-title">Recent Events</div>
+        <ul class="event-log scrollbar" id="eventLog">
+          <li class="event-log-item">System started</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dashboard Controller
+    class DashboardUI {
+      constructor() {
+        this.ws = null;
+        this.state = null;
+        this.isConnected = false;
+        this.init();
+      }
+
+      init() {
+        this.setupEventListeners();
+        this.connectWebSocket();
+      }
+
+      setupEventListeners() {
+        document.getElementById('playBtn').addEventListener('click', () => this.play());
+        document.getElementById('pauseBtn').addEventListener('click', () => this.pause());
+        document.getElementById('stopBtn').addEventListener('click', () => this.stop());
+
+        document.querySelectorAll('.venue-item').forEach((item, idx) => {
+          item.addEventListener('click', () => this.selectVenue(item, idx));
+        });
+
+        document.querySelectorAll('.scenario-item').forEach((item, idx) => {
+          item.addEventListener('click', () => this.selectScenario(item, idx));
+        });
+      }
+
+      connectWebSocket() {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws`;
+
+        this.ws = new WebSocket(wsUrl);
+
+        this.ws.onopen = () => {
+          this.isConnected = true;
+          this.updateConnectionStatus(true);
+        };
+
+        this.ws.onmessage = (event) => {
+          const message = JSON.parse(event.data);
+          this.handleMessage(message);
+        };
+
+        this.ws.onclose = () => {
+          this.isConnected = false;
+          this.updateConnectionStatus(false);
+          setTimeout(() => this.connectWebSocket(), 3000);
+        };
+
+        this.ws.onerror = (err) => {
+          console.error('WebSocket error:', err);
+          this.updateConnectionStatus(false);
+        };
+      }
+
+      updateConnectionStatus(connected) {
+        const indicator = document.getElementById('connStatus');
+        const text = document.getElementById('connText');
+
+        if (connected) {
+          indicator.classList.remove('disconnected');
+          text.textContent = 'Connected';
+        } else {
+          indicator.classList.add('disconnected');
+          text.textContent = 'Disconnected';
+        }
+      }
+
+      handleMessage(message) {
+        if (message.type === 'state') {
+          this.state = message.data;
+          this.updateUI();
+        }
+      }
+
+      updateUI() {
+        if (!this.state) return;
+
+        document.getElementById('currentVenue').textContent =
+          this.state.currentVenue || 'None';
+        document.getElementById('currentScenario').textContent =
+          this.state.currentScenario || 'None';
+        document.getElementById('simStatus').textContent =
+          this.state.status.toUpperCase();
+        document.getElementById('simProgress').textContent =
+          this.state.progress + '%';
+
+        document.getElementById('progressFill').style.width =
+          this.state.progress + '%';
+
+        this.updateEventLog();
+        this.renderCameras();
+      }
+
+      renderCameras() {
+        const canvas = document.getElementById('canvasContent');
+        canvas.innerHTML = '';
+
+        if (!this.state || !this.state.cameras) return;
+
+        for (const camera of this.state.cameras) {
+          const marker = document.createElement('div');
+          marker.className = 'camera-marker';
+          marker.textContent = camera.id.substring(0, 3).toUpperCase();
+          marker.style.left = (camera.x || Math.random() * 500) + 'px';
+          marker.style.top = (camera.y || Math.random() * 300) + 'px';
+          canvas.appendChild(marker);
+        }
+      }
+
+      updateEventLog() {
+        const eventLog = document.getElementById('eventLog');
+        const events = this.state.events || [];
+        const lastEvents = events.slice(-5);
+
+        eventLog.innerHTML = lastEvents
+          .map((e) => {
+            const className = e.type === 'camera_move' ? 'camera' :
+                             e.type === 'audio_switch' ? 'audio' :
+                             'transition';
+            return `<li class="event-log-item ${className}">${e.type}</li>`;
+          })
+          .join('');
+      }
+
+      play() {
+        this.sendCommand('/api/scenario/play');
+      }
+
+      pause() {
+        this.sendCommand('/api/scenario/pause');
+      }
+
+      stop() {
+        this.sendCommand('/api/scenario/stop');
+      }
+
+      selectVenue(element, idx) {
+        document.querySelectorAll('.venue-item').forEach((e) => e.classList.remove('active'));
+        element.classList.add('active');
+      }
+
+      selectScenario(element, idx) {
+        document.querySelectorAll('.scenario-item').forEach((e) => e.classList.remove('active'));
+        element.classList.add('active');
+      }
+
+      sendCommand(url, data = {}) {
+        if (!this.isConnected) return;
+
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        }).catch((err) => console.error('Command failed:', err));
+      }
+    }
+
+    // Initialize dashboard
+    new DashboardUI();
+  </script>
+</body>
+</html>
